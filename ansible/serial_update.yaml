@@ -1,0 +1,25 @@
+---
+- name: Rolling System Update, Reboot, and Service Verification
+  hosts: all
+  serial: 1
+
+  tasks:
+    - name: Update dnf packages (RHEL/Rocky/Alma/Fedora)
+      ansible.builtin.dnf:
+        name: '*'
+        state: latest
+
+    - name: Reboot the device
+      ansible.builtin.reboot:
+        msg: "Rebooting initiated by Ansible after system update"
+        connect_timeout: 5
+        reboot_timeout: 600
+        pre_reboot_delay: 0
+        post_reboot_delay: 15
+
+    - name: Wait for application port or service to be up
+      ansible.builtin.wait_for:
+        port: 6443  # Change this to your specific service port (e.g., 443, 8080, 22)
+        state: started
+        delay: 5
+        timeout: 300

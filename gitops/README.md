@@ -58,10 +58,10 @@ In order, before first kickstart:
    wave order. The `argocd` self-management Application ships with automated
    sync **disabled** — enable it only after everything else is Healthy.
 
-If your fork is private, `ansible-pull` needs credentials to clone it at
-kickstart, and ArgoCD needs a repo Secret — Ansible creates the latter from
-the SOPS secrets stage when `gitops_repo_url` is private (see
-`ansible/roles/cluster-config/tasks/argocd.yaml`).
+If your fork is private, give `ansible-pull` credentials in its URL at
+kickstart, and create an ArgoCD repo Secret for the same fork (UI/CLI:
+`argocd repo add <fork-url>`) — this repo does not automate that, by design
+to avoid storing git credentials in SOPS/host_vars.
 
 ## Switching an existing (Ansible-managed) cluster to GitOps mode
 

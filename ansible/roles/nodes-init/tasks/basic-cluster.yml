@@ -1,8 +1,18 @@
+- name: Init disable flags value
+  ansible.builtin.set_fact:
+    disable_flags: ""
+
+- name: Disable bundled traefik in GitOps mode (ArgoCD owns it)
+  ansible.builtin.set_fact:
+    disable_flags: "--disable=traefik"
+  when: gitops_manage_platform | default(false)
+
 - name: Initialize first node with no load balancer
   ansible.builtin.shell:
     cmd: |
       curl -sfL https://get.k3s.io | K3S_TOKEN={{ k3s_token }} sh -s - server \
-      --cluster-init
+      --cluster-init \
+      {{ disable_flags }}
   when:
     - node_role == "master"
 
@@ -10,6 +20,7 @@
   ansible.builtin.shell:
     cmd: |
       curl -sfL https://get.k3s.io | K3S_TOKEN={{ k3s_token }} sh -s - server \
-      --server https://{{ k3s_server }}:6443
+      --server https://{{ k3s_server }}:6443 \
+      {{ disable_flags }}
   when: 
     - node_role != "master"

@@ -1,3 +1,12 @@
+- name: Init disable flags value
+  ansible.builtin.set_fact:
+    disable_flags: "--disable=servicelb"
+
+- name: Disable bundled traefik in GitOps mode (ArgoCD owns it)
+  ansible.builtin.set_fact:
+    disable_flags: "{{ disable_flags }} --disable=traefik"
+  when: gitops_manage_platform | default(false)
+
 - name: Init tls_san value
   ansible.builtin.set_fact:
     tls_san: ""
@@ -19,7 +28,7 @@
     cmd: |
       curl -sfL https://get.k3s.io | K3S_TOKEN={{ k3s_token }} sh -s - server \
       --cluster-init \
-      --disable=servicelb \
+      {{ disable_flags }} \
       {{ tls_san }}
   when: 
     - node_role == "master"
@@ -29,7 +38,7 @@
     cmd: |
       curl -sfL https://get.k3s.io | K3S_TOKEN={{ k3s_token }} sh -s - server \
       --server https://{{ vip_ip }}:6443 \
-      --disable=servicelb \
+      {{ disable_flags }} \
       {{ tls_san }}
   when: 
     - node_role == "server"

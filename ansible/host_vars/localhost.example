@@ -48,3 +48,13 @@ argocd_fqdn: "argocd.example.com"
 
 # suc - system update controller
 system_update: true
+
+# GitOps handoff (see gitops/README.md)
+# false = Ansible applies the platform itself (default). true = bootstrap
+# installs the pinned ArgoCD seed + secrets, then hands the core platform
+# to ArgoCD app-of-apps sourced from gitops_repo_url (your fork).
+gitops_manage_platform: false
+gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
+# Empty = branch ansible-pull checked out. Set to a tag/branch in your fork
+# to pin the root Application elsewhere.
+gitops_revision: ""

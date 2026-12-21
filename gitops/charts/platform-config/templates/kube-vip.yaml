@@ -65,7 +65,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: kube-vip-ds
-        app.kubernetes.io/version: v1.2.0
+        app.kubernetes.io/version: v1.3.2
     spec:
       affinity:
         nodeAffinity:

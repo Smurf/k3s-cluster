@@ -7,4 +7,4 @@ Wants=network-online.target
 Type=oneshot
 # flock serializes overlapping runs. Working directory/repo are captured
 # at bootstrap render time (gitops_effective_revision / gitops_repo_url).
-ExecStart=/usr/bin/flock /run/k3s-gitops-sync.lock /usr/bin/ansible-pull -d /etc/local/ansible -C '{{ gitops_effective_revision }}' -U {{ gitops_repo_url }} -e "node_role=master" ansible/gitops-sync.yaml
+ExecStart=/usr/bin/flock /run/k3s-gitops-sync.lock /usr/bin/ansible-pull -d /etc/local/ansible --clean -C '{{ gitops_effective_revision }}' -U {{ gitops_repo_url }} -e "node_role=master" ansible/gitops-sync.yaml

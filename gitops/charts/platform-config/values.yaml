@@ -1,0 +1,9 @@
+# ADOPTER-OWNED defaults. Override per-fork in the platform-config
+# Application's valuesObject (gitops/apps/platform-config.yaml); do not
+# rely on these example values in a real cluster.
+metallbRange: "10.0.0.20-10.0.0.40"
+argocdFqdn: "argocd.example.com"
+grafanaFqdn: "grafana.example.com"
+traefikFqdn: "traefik.example.com"
+traefikCfLe: true
+sucChannel: "https://update.k3s.io/v1-release/channels/stable"

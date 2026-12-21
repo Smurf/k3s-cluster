@@ -23,7 +23,7 @@
 
 - name: Render platform AppProject
   ansible.builtin.template:
-    src: project.yaml.j2
+    src: "{{ playbook_dir }}/roles/cluster-config/templates/project.yaml.j2"
     dest: /opt/k3s-master/applications/project.yaml
     mode: "0644"
 

@@ -7,13 +7,13 @@
 
 - name: Install GitOps sync service unit
   ansible.builtin.template:
-    src: k3s-gitops-sync.service.j2
+    src: "{{ playbook_dir }}/roles/cluster-config/templates/k3s-gitops-sync.service.j2"
     dest: /etc/systemd/system/k3s-gitops-sync.service
     mode: "0644"
 
 - name: Install GitOps sync timer unit
   ansible.builtin.template:
-    src: k3s-gitops-sync.timer.j2
+    src: "{{ playbook_dir }}/roles/cluster-config/templates/k3s-gitops-sync.timer.j2"
     dest: /etc/systemd/system/k3s-gitops-sync.timer
     mode: "0644"
 

@@ -12,7 +12,7 @@ spec:
   source:
     # Rendered by Ansible from host_vars + gitops_repo_url (see gitops/README.md).
     repoURL: https://github.com/Smurf/k3s-cluster.git
-    targetRevision: HEAD
+    targetRevision: {{ gitops_effective_revision | quote }}
     path: gitops/charts/platform-config
     helm:
       releaseName: platform-config

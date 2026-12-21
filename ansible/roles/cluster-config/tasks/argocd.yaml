@@ -53,33 +53,5 @@
       dest: /opt/k3s-master
   # No explicit apply here: tasks/main.yaml applies everything under
   # /opt/k3s-master/ once at the end (previously this applied argocd/ twice).
-
-# --- GitOps handoff -----------------------------------------------------
-# In GitOps mode the seed install above is all Ansible does for ArgoCD.
-# The root Application (app-of-apps) rendered here points ArgoCD at
-# gitops/apps/ in the adopter's fork, which then reconciles the whole
-# core platform continuously. See gitops/README.md.
-- name: Resolve effective GitOps revision
-  ansible.builtin.set_fact:
-    gitops_effective_revision: "{{ gitops_revision | default('') or ansible_pull_branch | default('HEAD') }}"
-  when: gitops_manage_platform
-
-- name: Assert GitOps repo URL is configured
-  ansible.builtin.assert:
-    that:
-      - gitops_repo_url is defined
-      - gitops_repo_url | length > 0
-    fail_msg: "gitops_manage_platform is true but gitops_repo_url is empty. Set it to your fork URL (see gitops/README.md)."
-  when: gitops_manage_platform
-
-- name: Render ArgoCD root Application (app-of-apps)
-  ansible.builtin.template:
-    src: root-application.yaml.j2
-    dest: /opt/k3s-master/root-application.yaml
-    mode: "0644"
-  when: gitops_manage_platform
-
-- name: Apply ArgoCD root Application (app-of-apps)
-  ansible.builtin.shell:
-    cmd: kubectl apply -f /opt/k3s-master/root-application.yaml
-  when: gitops_manage_platform
+# GitOps handoff (rendered Applications) lives in tasks/gitops-render.yaml,
+# imported by tasks/main.yaml after this seed install.

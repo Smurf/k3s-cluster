@@ -15,9 +15,7 @@ spec:
     targetRevision: 42.4.1
     helm:
       releaseName: traefik
-      # ADOPTER-OWNED values (fork edits): port of the old HelmChartConfig.
-      # Remove the Cloudflare/ACME blocks (and certResolver references in
-      # platform-config) if traefikCfLe is false in your fork.
+      # Values rendered from host_vars by Ansible at bootstrap.
       valuesObject:
         persistence:
           enabled: true
@@ -40,10 +38,10 @@ spec:
               secretKeyRef:
                 name: cloudflare-api-token-secret
                 key: api-token
-        certificatesResolvers:
+{% if traefik_cf_le %}        certificatesResolvers:
           cf_le:
             acme:
-              email: me@example.com
+              email: me@smurf.codes
               storage: /data/acme.json
               dnsChallenge:
                 provider: cloudflare
@@ -51,10 +49,9 @@ spec:
                   - 1.1.1.1:53
                   - 1.0.0.1:53
               caServer: https://acme-staging-v02.api.letsencrypt.org/directory
-        additionalArguments:
+{% endif %}        additionalArguments:
           - "--api"
           - "--api.dashboard=true"
-          - "--api.insecure=true"
           - "--log.level=DEBUG"
           - "--accesslog=true"
         ingressRoute:
@@ -78,7 +75,7 @@ spec:
           kubernetesIngress:
             enabled: true
             allowExternalNameServices: true
-        deployment:
+{% if traefik_cf_le %}        deployment:
           tolerations:
             - key: node-role.node-role.kubernetes.io/master
               operator: Exists
@@ -93,7 +90,7 @@ spec:
               volumeMounts:
                 - name: traefik
                   mountPath: /data
-  destination:
+{% endif %}  destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
   syncPolicy:

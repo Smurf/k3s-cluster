@@ -10,7 +10,7 @@ metadata:
 spec:
   project: platform
   source:
-    # ADOPTER-OWNED: replace with YOUR fork URL (see gitops/README.md).
+    # Rendered by Ansible from host_vars + gitops_repo_url (see gitops/README.md).
     repoURL: https://github.com/Smurf/k3s-cluster.git
     targetRevision: HEAD
     path: gitops/charts/platform-config
@@ -19,11 +19,11 @@ spec:
       # ADOPTER-OWNED values (fork edits). These feed the glue manifests:
       # MetalLB pool, Traefik/ArgoCD/Grafana IngressRoutes, SUC Plans.
       valuesObject:
-        metallbRange: "10.0.0.20-10.0.0.40"
-        argocdFqdn: "argocd.example.com"
-        grafanaFqdn: "grafana.example.com"
-        traefikFqdn: "traefik.example.com"
-        traefikCfLe: true
+        metallbRange: "{{ metallb_range }}"
+        argocdFqdn: "{{ argocd_fqdn }}"
+        grafanaFqdn: "{{ grafana_fqdn }}"
+        traefikFqdn: "{{ traefik_fqdn }}"
+        traefikCfLe: {{ traefik_cf_le | lower }}
         sucChannel: "https://update.k3s.io/v1-release/channels/stable"
   destination:
     server: https://kubernetes.default.svc

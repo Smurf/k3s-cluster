@@ -15,12 +15,11 @@ spec:
     targetRevision: 96.7.0
     helm:
       releaseName: kube-prometheus-stack
-      # ADOPTER-OWNED values (fork edits): merged single source of truth,
-      # formerly split between HelmChart and HelmChartConfig.
+      # Values rendered from host_vars by Ansible at bootstrap (see gitops/README.md).
       valuesObject:
         prometheus:
           prometheusSpec:
-            retention: 15d
+            retention: {{ prometheus_retention }}
             storageSpec:
               volumeClaimTemplate:
                 spec:
@@ -28,7 +27,7 @@ spec:
                   accessModes: ["ReadWriteOnce"]
                   resources:
                     requests:
-                      storage: 10Gi
+                      storage: {{ prometheus_storage }}
             resources:
               requests:
                 cpu: 200m
@@ -46,7 +45,7 @@ spec:
           persistence:
             enabled: true
             storageClassName: local-path
-            size: 5Gi
+            size: {{ grafana_storage }}
           resources:
             requests:
               cpu: 100m

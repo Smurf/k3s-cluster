@@ -1,0 +1,23 @@
+# Rendered by Ansible at bootstrap (see gitops/README.md). Applied before
+# the child Applications so the 'platform' project exists for them.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Core platform skeleton owned by ArgoCD (this fork)
+  sourceRepos:
+    - {{ gitops_repo_url | quote }}
+    - https://metallb.github.io/metallb
+    - https://traefik.github.io/charts
+    - https://prometheus-community.github.io/helm-charts
+    - https://argoproj.github.io/argo-helm
+    - https://github.com/rancher/system-upgrade-controller.git
+  destinations:
+    - server: '*'
+      namespace: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'

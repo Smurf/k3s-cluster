@@ -38,6 +38,11 @@
         file: argocd.yaml
       when: argocd
 
+    - name: Hand platform to ArgoCD (rendered Applications)
+      ansible.builtin.import_tasks:
+        file: gitops-render.yaml
+      when: gitops_manage_platform
+
     - name: Configure System Update Controller
       ansible.builtin.import_tasks:
         file: suc.yaml

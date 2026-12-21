@@ -1,0 +1,60 @@
+# Rendered-Applications handoff: Ansible templates gitops/apps/*.yaml.j2
+# (values from host_vars) into Application CRs and applies them once.
+# ArgoCD then reconciles each Application's own source continuously.
+# Re-running this (bootstrap, or the gitops-sync timer) re-renders and
+# applies any changes. See gitops/README.md.
+
+- name: Resolve effective GitOps revision
+  ansible.builtin.set_fact:
+    gitops_effective_revision: "{{ gitops_revision | default('') or ansible_pull_branch | default('HEAD') }}"
+
+- name: Assert GitOps repo URL is configured
+  ansible.builtin.assert:
+    that:
+      - gitops_repo_url is defined
+      - gitops_repo_url | length > 0
+    fail_msg: "gitops_repo_url is empty. Set it to your fork URL (see gitops/README.md)."
+
+- name: Ensure applications staging dir exists
+  ansible.builtin.file:
+    path: /opt/k3s-master/applications
+    state: directory
+    mode: "0644"
+
+- name: Render platform AppProject
+  ansible.builtin.template:
+    src: project.yaml.j2
+    dest: /opt/k3s-master/applications/project.yaml
+    mode: "0644"
+
+- name: Apply platform AppProject
+  ansible.builtin.shell:
+    cmd: kubectl apply -f /opt/k3s-master/applications/project.yaml
+
+- name: Find GitOps Application templates
+  delegate_to: localhost
+  ansible.builtin.find:
+    paths: "{{ playbook_dir }}/../gitops/apps"
+    file_type: file
+    patterns: "*.yaml.j2"
+  register: gitops_app_templates
+
+- name: Assert GitOps Application templates were found
+  ansible.builtin.assert:
+    that:
+      - gitops_app_templates.files | length > 0
+    fail_msg: "No *.yaml.j2 templates found under gitops/apps (playbook_dir={{ playbook_dir }}). Run from a full repo checkout."
+
+- name: Render GitOps Applications from host_vars
+  ansible.builtin.template:
+    src: "{{ item.path }}"
+    dest: "/opt/k3s-master/applications/{{ item.path | basename | regex_replace('\\.j2$', '') }}"
+    mode: "0644"
+  loop: "{{ gitops_app_templates.files | sort(attribute='path') }}"
+
+- name: Apply GitOps Applications
+  ansible.builtin.shell:
+    cmd: "kubectl apply -f /opt/k3s-master/applications/{{ item.path | basename | regex_replace('\\.j2$', '') }}"
+  loop: "{{ gitops_app_templates.files | sort(attribute='path') }}"
+  loop_control:
+    label: "{{ item.path | basename | regex_replace('\\.j2$', '') }}"

@@ -1,6 +1,0 @@
----
-# GitOps handoff (see gitops/README.md): bootstrap installs the pinned
-# ArgoCD seed + SOPS secrets, then renders Applications for ArgoCD.
-gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
-# Empty = use the branch ansible-pull checked out (ansible_pull_branch).
-gitops_revision: ""

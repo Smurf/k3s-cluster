@@ -7,7 +7,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host({{ .Values.grafanaFqdn | quote }})
+    - match: Host({{ required "grafanaFqdn must be set via Application valuesObject (host_vars grafana_fqdn)" .Values.grafanaFqdn | quote }})
       kind: Rule
       services:
         - name: kube-prometheus-stack-grafana
@@ -16,7 +16,7 @@ spec:
   tls:
     certResolver: cf_le
     domains:
-      - main: {{ .Values.grafanaFqdn | quote }}
+      - main: {{ required "grafanaFqdn must be set via Application valuesObject (host_vars grafana_fqdn)" .Values.grafanaFqdn | quote }}
   {{- end }}
 ---
 apiVersion: traefik.io/v1alpha1
@@ -28,7 +28,7 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host({{ .Values.grafanaFqdn | quote }})
+    - match: Host({{ required "grafanaFqdn must be set via Application valuesObject (host_vars grafana_fqdn)" .Values.grafanaFqdn | quote }})
       kind: Rule
       services:
         - name: kube-prometheus-stack-grafana

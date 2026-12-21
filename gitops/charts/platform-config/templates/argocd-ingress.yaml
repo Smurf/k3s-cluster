@@ -16,14 +16,14 @@ spec:
     - websecure
   routes:
     - kind: Rule
-      match: Host({{ .Values.argocdFqdn | quote }})
+      match: Host({{ required "argocdFqdn must be set via Application valuesObject (host_vars argocd_fqdn)" .Values.argocdFqdn | quote }})
       priority: 100
       services:
         - name: argocd-server
           port: 443
           serversTransport: argocd-transport
     - kind: Rule
-      match: Host({{ .Values.argocdFqdn | quote }}) && Header(`Content-Type`, `application/grpc`)
+      match: Host({{ required "argocdFqdn must be set via Application valuesObject (host_vars argocd_fqdn)" .Values.argocdFqdn | quote }}) && Header(`Content-Type`, `application/grpc`)
       priority: 11
       services:
         - name: argocd-server

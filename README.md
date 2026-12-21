@@ -61,7 +61,6 @@ metallb is used as a service load balancer. This provides IPs for services runni
 
 > **metallb_range** - IP range MetalLB can assign to services.
 
-> **metallb_manifest_path** - Path to the manifests for metallb
 
 ##### traefik
 
@@ -71,7 +70,6 @@ traefik is used for ssl termination, path based routing, and middlewares.
 
 > **traefik_fqdn** - FQDN to access traefik via service load balancer.
 
-> **traefik_manifest_path** - Path to the manifests for traefik.
 
 ##### secrets
 
@@ -91,7 +89,6 @@ Monitoring uses the [kube-prometheus-stack](https://github.com/prometheus-commun
 
 > **monitoring** - Enable/disable monitoring stack.
 
-> **monitoring_manifest_path** - Path to the manifests for monitoring configuration.
 
 > **grafana_fqdn** - FQDN to access Grafana via Traefik ingress.
 
@@ -111,15 +108,14 @@ ArgoCD can be deployed to the cluster.
 
 > **argocd** - Enable/disable ArgoCD deployment
 
-> **argocd_manifests_path** - Path to ArgoCD manifests to use.
 
 > **argocd_fqdn** - FQDN of ArgoCD.
 
 > **argocd_ha** - Enable/disable ArgoCD in HA mode.
 
-##### GitOps handoff (optional, fork-based)
+##### GitOps handoff (fork-based)
 
-> **gitops_manage_platform** - Enable/disable handing the core platform (MetalLB, Traefik, monitoring, SUC) to ArgoCD after kickstart. Default false = Ansible applies everything itself. See `gitops/README.md`.
+> **gitops_repo_url / gitops_revision** - Fork URL/branch Ansible renders Applications from at kickstart. See `gitops/README.md`.
 
 > **gitops_repo_url** - URL of *your fork* that the root ArgoCD Application syncs from. Must be your fork, not upstream, in GitOps mode.
 
@@ -127,7 +123,7 @@ ArgoCD can be deployed to the cluster.
 
 ##### System Update Controller (SUC)
 
-> **NOTE:** In GitOps mode SUC, MetalLB, Traefik and monitoring are reconciled by ArgoCD from `gitops/apps/` in your fork (SUC Plans still follow the K3s `stable` channel), and bundled Traefik is disabled at install. See `gitops/README.md` for the fork customization checklist and how to switch an existing cluster.
+> **NOTE:** The core platform (MetalLB, Traefik, monitoring, SUC) is reconciled by ArgoCD from Applications rendered by Ansible from these host_vars (templates in `gitops/apps/*.yaml.j2`); a systemd timer on the master re-renders periodically. SUC Plans follow the K3s `stable` channel. See `gitops/README.md` for the fork checklist and switching an existing cluster.
 
 > **system_update** - Enable/disable the system-update-controller to automatically update the k3s stack to latest stable.
 

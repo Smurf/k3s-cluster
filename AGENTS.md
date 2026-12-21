@@ -17,9 +17,8 @@ Homelab K3s cluster automation using Ansible (`ansible-pull` on localhost) and J
     - `le-staging-init`: Installs `le-staging-x1.pem` into `/etc/pki/ca-trust/source/anchors/` and runs `update-ca-trust`.
     - `nodes-init`: Installs `k3s-selinux`, `container-selinux`, `rsync`, then installs K3s via `get.k3s.io` in HA (`ha-cluster.yml`) or basic (`basic-cluster.yml`) mode.
     - `bootstrap`: Master-only. Saves `hostvars[inventory_hostname]` to `/opt/k3s-values.json`, installs `k3s-bootstrap.service` (which runs `ansible-pull` on `ansible/bootstrap.yaml` and then masks itself), and either enables it for first boot (`kickstart=true`) or starts it immediately (`kickstart=false`).
-    - `cluster-config`: Master-only. Installs SOPS and applies `*.enc.yaml` secrets, then configures `kube-vip` (v1.2.0), MetalLB (v0.14.9), Traefik, monitoring (`kube-prometheus-stack`), ArgoCD, and System Upgrade Controller (SUC). Finally runs `find /opt/k3s-master/ -name '*.yaml' -exec kubectl apply -f {} \;` (secret dir pruned). With `gitops_manage_platform: true` (role default false in `defaults/main.yml`) it instead skips the component staging tasks + final sweep, keeps only kube-vip/secrets/pinned-ArgoCD-seed, and applies the rendered root Application (`templates/root-application.yaml.j2`: `platform` AppProject + app-of-apps from `gitops_repo_url`/`gitops_revision`). `nodes-init` adds `--disable=traefik` in GitOps mode so bundled Traefik cannot collide with ArgoCD's chart.
-- `manifests/`: Kubernetes YAML files rendered as Ansible Jinja2 templates (except `suc/`, which is synced directly). Ansible-managed mode only; GitOps mode uses `gitops/` instead.
-- `gitops/`: Fork-based ArgoCD handoff (see `gitops/README.md` — read it before editing). `apps/*.yaml` are plain Application CRs (adopter-owned values in `valuesObject`); `charts/platform-config/` is the local Helm chart porting the glue manifests (MetalLB pool, IngressRoutes, SUC Plans). Child Applications pull this chart from the adopter fork URL, which must be replaced per-fork. ArgoCD self-management Application ships with automated sync disabled.
+    - `cluster-config`: Master-only. Installs SOPS and applies `*.enc.yaml` secrets, kube-vip (v1.2.0), the pinned ArgoCD seed (v3.4.4), renders ArgoCD Applications from `gitops/apps/*.yaml.j2` + `host_vars` (`tasks/gitops-render.yaml`, AppProject from `templates/project.yaml.j2`) and installs the master-only `k3s-gitops-sync` systemd timer (`tasks/gitops-timer.yaml`). There is no Ansible-applied platform mode anymore. `ansible/gitops-sync.yaml` is the timer's lightweight playbook (secrets + render only). `nodes-init` always passes `--disable=traefik` on servers (ArgoCD owns Traefik) and `--disable=servicelb` (MetalLB owns LB).
+- `gitops/`: Fork-based ArgoCD handoff (see `gitops/README.md` — read it before editing). `apps/*.yaml.j2` are Jinja Application templates rendered by Ansible from `host_vars` (single source; there is no static copy); `charts/platform-config/` is the local Helm chart holding the glue manifests (MetalLB pool, IngressRoutes, SUC Plans) fed by the rendered Application's values. ArgoCD self-management Application ships with automated sync disabled. `manifests/` was deleted in the rendered-Applications refactor (still in pre-refactor git history for rollback).
   - `argocd/`: `IngressRoute` and `ServersTransport` (`insecureSkipVerify: true`).
   - `metallb/`: `IPAddressPool` and `L2Advertisement`.
   - `monitoring/`: `HelmChart` (single values source, pinned chart version) and Grafana `IngressRoute`s. (A former `HelmChartConfig` in `values.yaml` conflicted with it and was removed; Grafana admin creds come from the `grafana-admin` Secret, see `secret/grafana.yaml.example`.)
@@ -40,28 +39,26 @@ ansible-pull -d /etc/local/ansible -C '<branch>' -U <repo-url> -e "node_role=mas
 - `node_role`: Required. One of `master`, `server`, or `agent`.
 - `kickstart`: Boolean expected by `roles/bootstrap/tasks/bootstrap.yaml` (not defaulted in the role). Set `true` for first-boot execution during kickstart, `false` to run immediately.
 - `k3s-bootstrap.service` installs `ansible.utils` and `ansible.posix` collections before running `ansible/bootstrap.yaml`.
-- When adding or modifying manifests under `manifests/{metallb,traefik,monitoring,argocd}/`, note that `cluster-config` tasks expect relative paths from `ansible/` (e.g., `../manifests/traefik`) because they slice path segments with `(item.path | split('/'))[2:]` when rendering templates into a temp dir.
+- Application templates live in `gitops/apps/*.yaml.j2` and are found via `{{ playbook_dir }}/../gitops/apps` in `gitops-render.yaml`; rendering happens on the master at bootstrap/timer ticks, writing to `/opt/k3s-master/applications/`.
 
 ## Configuration & Secrets
 
 - Do **not** read, modify, or commit `*.live`, `*.live.*`, `ansible/host_vars/localhost`, or `haproxy/conf/haproxy.cfg` (local/live configs and secrets are gitignored).
 - Update `ansible/host_vars/localhost.example` when adding or renaming host variables, and keep `README.md` in sync.
 - Secrets in `secret/*.enc.yaml` are encrypted with SOPS and decrypted on the master node at bootstrap time (`sops -d "$1" | kubectl apply -f -`). Keep `!*enc.yaml` intact in `.gitignore`.
-- `manifests/traefik/values.yaml` uses the Let's Encrypt **staging** ACME endpoint by default (`acme-staging-v02.api.letsencrypt.org`), paired with `roles/le-staging-init`. Do not switch to production ACME unless explicitly asked.
+- The Traefik Application template (`gitops/apps/traefik.yaml.j2`) uses the Let's Encrypt **staging** ACME endpoint by default (`acme-staging-v02.api.letsencrypt.org`), paired with `roles/le-staging-init`. Do not switch to production ACME unless explicitly asked.
 
 ## Conventions & Known Quirks
 
 Keep these in mind when editing existing files (avoid unrelated drive-by refactors):
 
-- **Relative manifest paths**: `host_vars/localhost.example` uses `argocd_manifest_path` (note: `README.md` spells it `argocd_manifests_path`). Always verify variable names against `ansible/roles/cluster-config/tasks/*.yaml`.
-- **Traefik CRD API version**: `manifests/` and `examples/hello-world/tls/hello-world.yaml` use `traefik.io/v1alpha1`. `examples/hello-world/hello-world.yaml` still uses legacy `traefik.containo.us/v1alpha1`.
+- **Traefik CRD API version**: `gitops/charts/platform-config/` and `examples/hello-world/tls/hello-world.yaml` use `traefik.io/v1alpha1`. `examples/hello-world/hello-world.yaml` still uses legacy `traefik.containo.us/v1alpha1`.
 - **Fixed bugs/quirks (do not reintroduce)**:
   - Upstream installs are pinned, not floating: ArgoCD `v3.4.4`, SUC `v0.14.0`, SOPS `v3.13.3`, kube-prometheus-stack chart `96.7.0` (MetalLB `v0.14.9`, kube-vip `v1.2.0` were already pinned). Bump deliberately.
-  - `argocd/` manifests are applied once by the final sweep in `cluster-config/tasks/main.yaml`; `argocd.yaml` must not apply them itself.
-  - Monitoring chart values live only in `manifests/monitoring/helm-chart.yaml` (no `HelmChartConfig`).
+  - Monitoring chart values live only in the rendered monitoring Application (`gitops/apps/monitoring.yaml.j2` valuesObject; no HelmChartConfig).
   - `ha-cluster.yml`: `tls_san` facts append (no duplicate-key reset); `--disable=servicelb` is server-only and must not be passed to `k3s agent`.
   - `basic-cluster.yml` joins via the `k3s_server` host_var (see `host_vars/localhost.example`), not an inventory group.
-  - `manifests/traefik/values.yaml`: `additionalArguments` (was `additonalArguments`).
+  - Traefik chart values use `additionalArguments` (was `additonalArguments` in the deleted manifests/ values.yaml).
   - `cluster-config/tasks/traefik.yaml` delegates `tempfile`/`find`/`template` to localhost like the other tasks.
 
 ## Verification
@@ -71,4 +68,4 @@ Playbooks execute against `hosts: localhost` and mutate firewall rules, CA trust
 When validating changes, prefer static checks:
 
 - Ansible syntax check: `ansible-playbook --syntax-check ansible/local.yaml ansible/bootstrap.yaml ansible/firewall.yaml ansible/serial_update.yaml ansible/reset.yaml` (if `ansible-playbook` is available).
-- YAML validity checks on edited manifests/tasks (e.g., `yamllint` or `python3 -c` with `yaml.safe_load_all`, noting Jinja2 blocks `{% ... %}` / `{{ ... }}` in `manifests/` templates).
+- YAML validity checks on edited manifests/tasks (e.g., `yamllint` or `python3 -c` with `yaml.safe_load_all`, noting Jinja2 blocks `{% ... %}` / `{{ ... }}` in `gitops/apps/*.yaml.j2` templates and Helm actions in `gitops/charts/platform-config/`).

@@ -1,6 +1,10 @@
 ---
 k3s_token: "aylSUEpayyyyyylmaoZUCg=="
 
+# First master node (IP or FQDN). Required in basic (non-HA) mode: joining
+# servers/agents target https://{{ k3s_server }}:6443.
+k3s_server: "10.0.0.10"
+
 # This is the cidr that will have access to 6443 to manage the nodes
 control_cidr: "10.0.0.10/32"
 

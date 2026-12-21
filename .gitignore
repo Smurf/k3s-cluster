@@ -9,3 +9,4 @@ haproxy/conf/*
 !haproxy/conf/*.example
 .sops.yaml
 !*enc.yaml
+.pi/

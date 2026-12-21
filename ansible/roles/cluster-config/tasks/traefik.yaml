@@ -2,11 +2,13 @@
   when: node_role == "master"
   block:
   - name: Create temp dir for processed Traefik templates
+    delegate_to: localhost
     ansible.builtin.tempfile:
       state: directory
       suffix: traefik_k3s
     register: template_processing_dir
   - name: Find traefik configuration files in manifests directory
+    delegate_to: localhost
     ansible.builtin.find:
       paths: "{{ traefik_manifest_path }}"
       file_type: file
@@ -19,6 +21,7 @@
       force: true
     delegate_to: localhost
   - name: Process templates on localhost
+    delegate_to: localhost
     ansible.builtin.template:
       src: "{{ item.path }}"
       dest: "{{ template_processing_dir.path }}/{{ (item.path | split('/'))[2:] |  join('/') }}"

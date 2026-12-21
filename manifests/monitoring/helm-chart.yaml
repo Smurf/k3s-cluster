@@ -14,8 +14,11 @@ metadata:
 spec:
   repo: https://prometheus-community.github.io/helm-charts
   chart: kube-prometheus-stack
+  version: "96.7.0"
   targetNamespace: monitoring
   createNamespace: true
+  # Single source of truth for chart values (formerly split/conflicting with
+  # the HelmChartConfig that lived in values.yaml -- that file is gone).
   valuesContent: |-
     prometheus:
       prometheusSpec:
@@ -23,10 +26,18 @@ spec:
         storageSpec:
           volumeClaimTemplate:
             spec:
+              storageClassName: local-path
               accessModes: ["ReadWriteOnce"]
               resources:
                 requests:
                   storage: {{ prometheus_storage }}
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 2Gi
     grafana:
       initChownData:
         enabled: false
@@ -36,4 +47,33 @@ spec:
         runAsUser: 472
       persistence:
         enabled: true
+        storageClassName: local-path
         size: {{ grafana_storage }}
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      # No plaintext password in git: credentials come from the
+      # `grafana-admin` Secret (see secret/grafana.yaml.example, encrypted
+      # to secret/grafana.enc.yaml and applied by the secrets tasks first).
+      admin:
+        existingSecret: grafana-admin
+        userKey: admin-user
+        passwordKey: admin-password
+      service:
+        type: ClusterIP
+      ingress:
+        enabled: false
+    alertmanager:
+      alertmanagerSpec:
+        storage:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: local-path
+              accessModes: ["ReadWriteOnce"]
+              resources:
+                requests:
+                  storage: 1Gi

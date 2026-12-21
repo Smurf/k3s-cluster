@@ -3,14 +3,14 @@
     cmd: kubectl create namespace argocd
   ignore_errors: true
 
-- name: Apply latest Argocd HA Manifest
+- name: Apply pinned Argocd HA Manifest (v3.4.4)
   ansible.builtin.shell:
-    cmd: kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/ha/install.yaml
+    cmd: kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.4.4/manifests/ha/install.yaml
   when: argocd_ha
 
 - name: Apply Argocd Manifest (non-HA)
   ansible.builtin.shell:
-    cmd: kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+    cmd: kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.4.4/manifests/install.yaml
   when: not argocd_ha
 
 - name: Applying argocd manifests
@@ -22,7 +22,7 @@
       state: directory
       suffix: argocd_k3s
     register: template_processing_dir
-  - name: Find monitoring configuration files in manifests directory
+  - name: Find argocd configuration files in manifests directory
     delegate_to: localhost
     ansible.builtin.find:
       paths: "{{ argocd_manifest_path }}"
@@ -51,7 +51,5 @@
     ansible.posix.synchronize:
       src: "{{ template_processing_dir.path }}/"
       dest: /opt/k3s-master
-  - name: Deploy yaml files.
-    ansible.builtin.shell:
-      cmd: |
-        find /opt/k3s-master/argocd/ -name '*.yaml' -exec kubectl apply -f {} \;
+  # No explicit apply here: tasks/main.yaml applies everything under
+  # /opt/k3s-master/ once at the end (previously this applied argocd/ twice).

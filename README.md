@@ -41,6 +41,8 @@ Deployed clusters are configured through a set of host variables. These variable
 
 > **k3s_token** - The token to pass to the k3s init command. `pwgen 24 -y -s | base64`
 
+> **k3s_server** - IP/FQDN of the first master node. Required in basic (non-HA, no VIP/external LB) mode, where joining nodes target `https://{{ k3s_server }}:6443`.
+
 > **control_cidr** - The CIDR to allow 6443 access for kubectl outside the cluster.
 
 ##### kube-vip 
@@ -98,6 +100,8 @@ Monitoring uses the [kube-prometheus-stack](https://github.com/prometheus-commun
 > **prometheus_storage** - Prometheus persistent storage size.
 
 > **grafana_storage** - Grafana persistent storage size.
+
+Grafana admin credentials are **not** set in plaintext values. Create the `grafana-admin` Secret from `secret/grafana.yaml.example`, encrypt it to `secret/grafana.enc.yaml` with SOPS (see secrets above); it is applied before monitoring is configured and referenced via `grafana.admin.existingSecret`.
 
 ##### ArgoCD
 

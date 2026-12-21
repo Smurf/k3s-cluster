@@ -59,7 +59,7 @@ metallb is used as a service load balancer. This provides IPs for services runni
 
 > **metallb** - Enable/disable MetalLB as service load balancer.
 
-> **metallb_range** - IP range MetalLB can assign to services.
+> **metallb_range** - IP range MetalLB can assign to services. Rendered into the platform-config Application's values (the chart's `values.yaml` intentionally has no default for it).
 
 
 ##### traefik
@@ -112,6 +112,8 @@ ArgoCD can be deployed to the cluster.
 > **argocd_fqdn** - FQDN of ArgoCD.
 
 > **argocd_ha** - Enable/disable ArgoCD in HA mode.
+
+ArgoCD self-management (the `argocd` Application) ships with automated sync disabled and HA values matching the seed install — enable/sync it manually only after every other Application is Healthy.
 
 ##### GitOps handoff (fork-based)
 

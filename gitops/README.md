@@ -45,9 +45,10 @@ your fork and let ArgoCD follow it.
    `ansible/host_vars/localhost` and fill in your values (token, VIP, LB
    range, FQDNs, `gitops_repo_url` = your fork). This live file is gitignored
    on purpose (it holds the K3s token): it lives in the `ansible-pull`
-   checkout on each node and survives pulls. Day-2 value changes are edits
-   to this file on the master (timer renders them within ~5 min) and/or
-   commits to the fork's tracked templates.
+   checkout on each node. Note both pull services use `ansible-pull
+   --clean`, so tracked files in the checkout are reset to your fork on
+   every tick — day-2 value changes must be committed to the fork (this
+   file and/or tracked templates), not only edited on the node.
 2. **SOPS:** update the PGP fingerprint(s) in `.sops.yaml` to your key, fill
    in `secret/cloudflare.yaml.example` and `secret/grafana.yaml.example`,
    encrypt them to `*.enc.yaml`. Never commit plaintext secrets.

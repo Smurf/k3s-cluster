@@ -17,7 +17,6 @@
   ansible.builtin.assert:
     that:
       - metallb_range is defined
-      - metallb_manifest_path is defined
-    fail_msg: "metallb is {{ metallb }} indicating a HA setup. This requires metallb_range and metallb_manifest_path to be defined."
+    fail_msg: "metallb is {{ metallb }} indicating a HA setup. This requires metallb_range to be defined."
     success_msg: "metallb range to be used {{ metallb_range }}"
   when: metallb is defined and metallb == true

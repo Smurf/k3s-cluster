@@ -20,21 +20,16 @@ vip_ip: "10.0.0.100"
 # metallb for servicelb
 metallb: true
 metallb_range: "10.0.0.20-10.0.0.40"
-# manifests for configuing metallb
-metallb_manifest_path: "../manifests/metallb"
 
 # cloudflare certificates for traefik routes
 traefik_cf_le: true
 traefik_fqdn: "traefik.example.com"
-# manifests for configuring traefik
-traefik_manifest_path: "../manifests/traefik"
 
 # secrets
 secrets_path: "../secret"
 
 # monitoring
 monitoring: true
-monitoring_manifest_path: "../manifests/monitoring"
 grafana_fqdn: "grafana.example.com"
 prometheus_retention: "15d"
 prometheus_storage: "10Gi"
@@ -42,18 +37,16 @@ grafana_storage: "5Gi"
 
 # argocd
 argocd: true
-argocd_manifest_path: "../manifests/argocd"
 argocd_ha: true
 argocd_fqdn: "argocd.example.com"
 
 # suc - system update controller
 system_update: true
 
-# GitOps handoff (see gitops/README.md)
-# false = Ansible applies the platform itself (default). true = bootstrap
-# installs the pinned ArgoCD seed + secrets, then hands the core platform
-# to ArgoCD app-of-apps sourced from gitops_repo_url (your fork).
-gitops_manage_platform: false
+# GitOps handoff (see gitops/README.md): bootstrap installs the pinned
+# ArgoCD seed + secrets, renders Applications from these vars (single
+# source of truth), and ArgoCD reconciles them. A systemd timer on the
+# master re-renders periodically (tasks/gitops-timer.yaml).
 gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
 # Empty = branch ansible-pull checked out. Set to a tag/branch in your fork
 # to pin the root Application elsewhere.

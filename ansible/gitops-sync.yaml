@@ -1,0 +1,18 @@
+---
+# Lightweight periodic sync run by k3s-gitops-sync.timer on the master:
+# re-apply SOPS secrets (cheap/idempotent) and re-render ArgoCD
+# Applications from host_vars. Deliberately excludes kube-vip and the
+# ArgoCD seed install that bootstrap (ansible/bootstrap.yaml) performs.
+- hosts: localhost
+  gather_facts: true
+  vars:
+    # Fallbacks only; host_vars/localhost in the checkout takes precedence.
+    gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
+    gitops_revision: ""
+  tasks:
+    - name: Apply SOPS secrets
+      ansible.builtin.import_tasks:
+        file: roles/cluster-config/tasks/secrets.yaml
+    - name: Render and apply ArgoCD Applications
+      ansible.builtin.import_tasks:
+        file: roles/cluster-config/tasks/gitops-render.yaml

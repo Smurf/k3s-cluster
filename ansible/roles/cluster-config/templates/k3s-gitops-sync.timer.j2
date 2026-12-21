@@ -1,0 +1,12 @@
+[Unit]
+Description=Run K3s GitOps sync every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=1min
+Persistent=true
+Unit=k3s-gitops-sync.service
+
+[Install]
+WantedBy=timers.target

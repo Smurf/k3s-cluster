@@ -1,0 +1,25 @@
+# Master-only timer that re-renders ArgoCD Applications periodically, so
+# fork commits (host_vars / gitops templates) reach the cluster without a
+# manual ansible-pull. Pull-based: no inbound webhook port to secure.
+# Installed by bootstrap (main.yaml); the sync itself is
+# ansible/gitops-sync.yaml (secrets + gitops-render only, no kube-vip or
+# ArgoCD seed reinstall).
+
+- name: Install GitOps sync service unit
+  ansible.builtin.template:
+    src: k3s-gitops-sync.service.j2
+    dest: /etc/systemd/system/k3s-gitops-sync.service
+    mode: "0644"
+
+- name: Install GitOps sync timer unit
+  ansible.builtin.template:
+    src: k3s-gitops-sync.timer.j2
+    dest: /etc/systemd/system/k3s-gitops-sync.timer
+    mode: "0644"
+
+- name: Enable and start GitOps sync timer
+  ansible.builtin.systemd:
+    name: k3s-gitops-sync.timer
+    enabled: true
+    state: started
+    daemon_reload: true

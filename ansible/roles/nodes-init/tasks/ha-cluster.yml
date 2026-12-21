@@ -1,12 +1,8 @@
 - name: Init disable flags value
   ansible.builtin.set_fact:
-    disable_flags: "--disable=servicelb"
+    disable_flags: "--disable=servicelb --disable=traefik"
 
-- name: Disable bundled traefik in GitOps mode (ArgoCD owns it)
-  ansible.builtin.set_fact:
-    disable_flags: "{{ disable_flags }} --disable=traefik"
-  when: gitops_manage_platform | default(false)
-
+# Bundled traefik is always disabled: ArgoCD owns Traefik (see gitops/).
 - name: Init tls_san value
   ansible.builtin.set_fact:
     tls_san: ""

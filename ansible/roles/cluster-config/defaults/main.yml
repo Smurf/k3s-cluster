@@ -1,9 +1,6 @@
 ---
-# GitOps handoff (see gitops/README.md). Default false = Ansible applies
-# everything itself, exactly as before. When true, bootstrap installs the
-# pinned ArgoCD seed + SOPS secrets, then hands the core platform to
-# ArgoCD via a root Application sourced from gitops_repo_url.
-gitops_manage_platform: false
+# GitOps handoff (see gitops/README.md): bootstrap installs the pinned
+# ArgoCD seed + SOPS secrets, then renders Applications for ArgoCD.
 gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
 # Empty = use the branch ansible-pull checked out (ansible_pull_branch).
 gitops_revision: ""

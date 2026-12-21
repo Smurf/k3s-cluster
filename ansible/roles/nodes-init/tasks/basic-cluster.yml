@@ -1,12 +1,8 @@
 - name: Init disable flags value
   ansible.builtin.set_fact:
-    disable_flags: ""
-
-- name: Disable bundled traefik in GitOps mode (ArgoCD owns it)
-  ansible.builtin.set_fact:
     disable_flags: "--disable=traefik"
-  when: gitops_manage_platform | default(false)
 
+# Bundled traefik is always disabled: ArgoCD owns Traefik (see gitops/).
 - name: Initialize first node with no load balancer
   ansible.builtin.shell:
     cmd: |

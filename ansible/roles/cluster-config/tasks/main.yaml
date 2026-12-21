@@ -16,42 +16,20 @@
         file: kube-vip.yaml
       when: vip
 
-    # In GitOps mode (gitops_manage_platform) every component below is
-    # skipped: ArgoCD owns them via gitops/apps/. See gitops/README.md.
-    - name: Check for MetalLB
-      ansible.builtin.import_tasks:
-        file: metallb.yaml
-      when: metallb and not gitops_manage_platform
-
-    - name: Configure Traefik
-      ansible.builtin.import_tasks:
-        file: traefik.yaml
-      when: not gitops_manage_platform
-
-    - name: Configure Monitoring
-      ansible.builtin.import_tasks:
-        file: monitoring.yaml
-      when: monitoring and not gitops_manage_platform
-
-    - name: Configure ArgoCD
+    # ArgoCD seed only in Ansible; the platform itself is reconciled by
+    # ArgoCD from the Applications rendered in gitops-render.yaml. There
+    # is no Ansible-applied platform mode anymore (see gitops/README.md).
+    - name: Configure ArgoCD seed
       ansible.builtin.import_tasks:
         file: argocd.yaml
       when: argocd
 
-    - name: Hand platform to ArgoCD (rendered Applications)
+    - name: Render and apply ArgoCD Applications
       ansible.builtin.import_tasks:
         file: gitops-render.yaml
-      when: gitops_manage_platform
+      when: argocd
 
-    - name: Configure System Update Controller
+    - name: Install GitOps sync timer (master only)
       ansible.builtin.import_tasks:
-        file: suc.yaml
-      when: system_update and not gitops_manage_platform
-
-    - name: Deploy yaml files.
-      ansible.builtin.shell:
-        cmd: |
-          find /opt/k3s-master/ -path /opt/k3s-master/secret -prune -o -name '*.yaml' -exec kubectl apply -f {} \;
-      # Skipped in GitOps mode: ArgoCD owns the platform, and re-applying
-      # stale staged files from /opt/k3s-master would fight it.
-      when: not gitops_manage_platform
+        file: gitops-timer.yaml
+      when: argocd

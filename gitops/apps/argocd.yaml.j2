@@ -16,9 +16,21 @@ spec:
     targetRevision: 10.1.2
     helm:
       releaseName: argocd
+      # HA values MUST match the seed install topology: syncing chart
+      # defaults previously created a second non-HA Redis and, because
+      # chart Services select on app.kubernetes.io/instance which seed
+      # pods lack, deadlocked repo-server reachability mid-sync (503
+      # "no available server"). Label seed pods instance=argocd if a
+      # partial sync ever strands endpoints again.
       valuesObject:
         crds:
           install: true
+        redis-ha:
+          enabled: true
+        server:
+          replicas: 2
+        repoServer:
+          replicas: 2
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

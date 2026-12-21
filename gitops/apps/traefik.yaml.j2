@@ -24,9 +24,6 @@ spec:
           accessMode: ReadWriteOnce
           size: 128Mi
           path: /data
-        logs:
-          access:
-            enabled: true
         env:
           - name: CF_API_EMAIL
             valueFrom:
@@ -75,14 +72,14 @@ spec:
           kubernetesIngress:
             enabled: true
             allowExternalNameServices: true
-{% if traefik_cf_le %}        deployment:
-          tolerations:
-            - key: node-role.node-role.kubernetes.io/master
-              operator: Exists
-              effect: NoSchedule
-            - key: node-role.node-role.kubernetes.io/master
-              operator: Exists
-              effect: NoExecute
+{% if traefik_cf_le %}        tolerations:
+          - key: node-role.node-role.kubernetes.io/master
+            operator: Exists
+            effect: NoSchedule
+          - key: node-role.node-role.kubernetes.io/master
+            operator: Exists
+            effect: NoExecute
+        deployment:
           initContainers:
             - name: volume-permissions
               image: busybox:latest

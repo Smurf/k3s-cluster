@@ -94,9 +94,12 @@ there).
 
 ## What stays in Ansible forever
 
-Node provisioning (firewalld, SELinux, K3s HA/etcd, VIP SANs), kube-vip,
-SOPS secrets (applied before ArgoCD syncs; referenced by name), the pinned
-ArgoCD seed, the Application rendering, and the sync timer itself.
+Node provisioning (firewalld, SELinux, K3s HA/etcd, VIP SANs), SOPS secrets
+(applied before ArgoCD syncs; referenced by name), the pinned ArgoCD seed,
+the Application rendering, and the sync timer itself. kube-vip is seeded by
+Ansible on fresh installs (VIP before ArgoCD exists) and thereafter owned
+by the platform-config chart (`templates/kube-vip.yaml`, gated by the
+rendered `kubeVipEnabled` value) — adoption is spec-identical, no rollout.
 
 ## Updates after handoff
 

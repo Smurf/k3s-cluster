@@ -46,3 +46,12 @@ argocd_fqdn: "argocd.lab.smurf.codes"
 
 # suc - system update controller
 system_update: true
+
+# GitOps handoff (see gitops/README.md): bootstrap installs the pinned
+# ArgoCD seed + secrets, renders Applications from these vars (single
+# source of truth), and ArgoCD reconciles them. A systemd timer on the
+# master re-renders periodically (tasks/gitops-timer.yaml).
+gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
+# Empty = branch ansible-pull checked out. Set to a tag/branch in your fork
+# to pin the root Application elsewhere.
+gitops_revision: ""

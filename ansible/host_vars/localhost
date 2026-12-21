@@ -54,4 +54,4 @@ system_update: true
 gitops_repo_url: "https://github.com/Smurf/k3s-cluster.git"
 # Empty = branch ansible-pull checked out. Set to a tag/branch in your fork
 # to pin the root Application elsewhere.
-gitops_revision: ""
+gitops_revision: "argocd"

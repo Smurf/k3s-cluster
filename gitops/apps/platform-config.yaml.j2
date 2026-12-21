@@ -25,6 +25,9 @@ spec:
         traefikFqdn: "{{ traefik_fqdn }}"
         traefikCfLe: {{ traefik_cf_le | lower }}
         sucChannel: "https://update.k3s.io/v1-release/channels/stable"
+        kubeVipEnabled: {{ vip | default(false) | lower }}
+        kubeVipAddress: "{{ vip_ip | default('') }}"
+        kubeVipInterface: "{{ ansible_default_ipv4.interface | default('') }}"
   destination:
     server: https://kubernetes.default.svc
     namespace: default

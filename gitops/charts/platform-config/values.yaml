@@ -6,3 +6,9 @@
 # missing render fails loudly instead of deploying example values.
 traefikCfLe: true
 sucChannel: "https://update.k3s.io/v1-release/channels/stable"
+kubeVipEnabled: false
+kubeVipImage: "ghcr.io/kube-vip/kube-vip:v1.2.0"
+# kubeVipAddress / kubeVipInterface intentionally have no defaults; the
+# rendered Application supplies them from host_vars vip_ip and the
+# master's ansible_default_ipv4.interface (fleet-uniform iface assumption,
+# same as the Ansible-seeded manifest).

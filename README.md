@@ -117,7 +117,17 @@ ArgoCD can be deployed to the cluster.
 
 > **argocd_ha** - Enable/disable ArgoCD in HA mode.
 
+##### GitOps handoff (optional, fork-based)
+
+> **gitops_manage_platform** - Enable/disable handing the core platform (MetalLB, Traefik, monitoring, SUC) to ArgoCD after kickstart. Default false = Ansible applies everything itself. See `gitops/README.md`.
+
+> **gitops_repo_url** - URL of *your fork* that the root ArgoCD Application syncs from. Must be your fork, not upstream, in GitOps mode.
+
+> **gitops_revision** - Branch/tag of the fork for the root Application. Empty = the branch `ansible-pull` checked out.
+
 ##### System Update Controller (SUC)
+
+> **NOTE:** In GitOps mode SUC, MetalLB, Traefik and monitoring are reconciled by ArgoCD from `gitops/apps/` in your fork (SUC Plans still follow the K3s `stable` channel), and bundled Traefik is disabled at install. See `gitops/README.md` for the fork customization checklist and how to switch an existing cluster.
 
 > **system_update** - Enable/disable the system-update-controller to automatically update the k3s stack to latest stable.
 

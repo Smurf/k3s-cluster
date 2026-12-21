@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    # ADOPTER-OWNED: replace with YOUR fork URL (see gitops/README.md).
+    repoURL: https://github.com/Smurf/k3s-cluster.git
+    targetRevision: HEAD
+    path: gitops/charts/platform-config
+    helm:
+      releaseName: platform-config
+      # ADOPTER-OWNED values (fork edits). These feed the glue manifests:
+      # MetalLB pool, Traefik/ArgoCD/Grafana IngressRoutes, SUC Plans.
+      valuesObject:
+        metallbRange: "10.0.0.20-10.0.0.40"
+        argocdFqdn: "argocd.example.com"
+        grafanaFqdn: "grafana.example.com"
+        traefikFqdn: "traefik.example.com"
+        traefikCfLe: true
+        sucChannel: "https://update.k3s.io/v1-release/channels/stable"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

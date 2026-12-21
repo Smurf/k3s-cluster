@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    # Chart 10.1.2 == ArgoCD app v3.4.4 (the pinned kickstart seed).
+    targetRevision: 10.1.2
+    helm:
+      releaseName: argocd
+      valuesObject:
+        crds:
+          install: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  # NO automated sync on purpose: ArgoCD managing itself is enabled LAST,
+  # manually, after every other Application is Healthy with an empty diff.
+  # The kickstart seed install (raw pinned manifest) remains the fallback.
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

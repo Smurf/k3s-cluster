@@ -12,7 +12,11 @@ spec:
   source:
     repoURL: https://github.com/rancher/system-upgrade-controller.git
     targetRevision: v0.14.0
-    path: manifests/system-upgrade-controller.yaml
+    path: manifests
+    directory:
+      # All-in-one pre-kustomized file only; the split manifests/ files
+      # have ServiceAccount subjects without namespace (need kustomize).
+      include: system-upgrade-controller.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: system-upgrade

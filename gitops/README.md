@@ -72,12 +72,19 @@ kickstart and create an ArgoCD repo Secret for the same fork (UI/CLI:
    only affects fresh installs. The `traefik` PVC (ACME storage) is retained
    and referenced by ArgoCD's chart via `existingClaim`. Leave the monitoring
    HelmChart object alone (deleting it would uninstall against its PVCs);
-   ArgoCD adopts the objects by server-side apply.
-3. Re-run bootstrap: `ansible-pull … -e "node_role=master" ansible/bootstrap.yaml`.
+   ArgoCD adopts the objects by server-side apply. If monitoring later shows
+   `ComparisonError: … field not declared in schema`, apply the chart's
+   updated CRDs (`kubectl apply --server-side --force-conflicts`) first.
+3. Delete the old native MetalLB workloads (`kubectl -n metallb-system delete
+   daemonset speaker deployment/controller`) — ArgoCD never owned them so it
+   won't prune them, and the old speakers hold the hostNetwork ports
+   (7472/7946) the new Helm speakers need. Brief LB announcement gap expected.
+4. Re-run bootstrap: `ansible-pull … -e "node_role=master" ansible/bootstrap.yaml`.
    It re-applies the pinned seed (idempotent), secrets, then renders and
    applies the Applications and installs the sync timer.
-4. Watch `kubectl get applications -n argocd` until all children are
+5. Watch `kubectl get applications -n argocd` until all children are
    Healthy/Synced with empty diffs.
+
 
 Rollback: stop the timer (`systemctl disable --now k3s-gitops-sync.timer`),
 delete the Applications (objects remain, unmanaged), and re-run bootstrap

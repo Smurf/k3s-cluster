@@ -1,6 +1,6 @@
 # K3s Homelab Cluster
 
-This repo contains an ansible playbook, k8s manifests, and examples of simple deployments to easily get a k3s cluster up in a homelab environment.
+This repo contains an ansible playbook, ArgoCD Application templates, and examples of simple deployments to easily get a k3s cluster up in a homelab environment. Ansible (`ansible-pull` at kickstart) provisions nodes and renders the core platform Applications from `host_vars`; ArgoCD then reconciles MetalLB, Traefik, monitoring and the System Upgrade Controller continuously, re-rendered every ~5 minutes by a timer on the master. See `gitops/README.md`.
 
 ## Prerequisites
 
@@ -80,7 +80,7 @@ Secrets use [sops](https://github.com/getsops/sops) to encrypt values in the yam
 The playbook copies any `*.enc.yaml` files in the `secrets_path` to the master node and uses sops to decrypt it.
 
 ```
-$ sops -e secret/cloudflare.yaml.example > secret/cloudflare.enc.yaml.example
+$ sops -e secret/cloudflare.yaml.example > secret/cloudflare.enc.yaml
 ```
 
 ##### monitoring
@@ -115,11 +115,9 @@ ArgoCD can be deployed to the cluster.
 
 ##### GitOps handoff (fork-based)
 
-> **gitops_repo_url / gitops_revision** - Fork URL/branch Ansible renders Applications from at kickstart. See `gitops/README.md`.
+> **gitops_repo_url** - URL of *your fork*. Ansible/pull timers clone it, and fork-sourced Applications (platform-config chart, SUC kustomize overlay) pull from it. Must be your fork, not upstream.
 
-> **gitops_repo_url** - URL of *your fork* that the root ArgoCD Application syncs from. Must be your fork, not upstream, in GitOps mode.
-
-> **gitops_revision** - Branch/tag of the fork for the root Application. Empty = the branch `ansible-pull` checked out.
+> **gitops_revision** - Branch/tag of the fork to render/sync from. Resolution (`gitops_effective_revision`): this value if set, else the branch `ansible-pull` checked out, else `HEAD`. Pin it explicitly (e.g. `argocd`) so renders are deterministic however the playbook is invoked.
 
 ##### System Update Controller (SUC)
 
@@ -151,10 +149,10 @@ A master node is a server node and the first node in the cluster.
 The master node is responsible for bootstrapping the cluster. This node applies the initial configurations to provide minium configuration for further nodes to join.
 
 1. Run the ansible playbook setting the `node_role` variable
-    - `ansible-pull -d /etc/local/ansible -C 'ansible-pull' -U https://github.com/Smurf/k3s-cluster.git -e "node_role=master" ansible/local.yaml`
-    - This will start `k3s-bootstrap.service` immediately and begin to configure the first node.
+    - `ansible-pull -d /etc/local/ansible -C '<your-fork-branch>' -U <your-fork-url> -e "node_role=master" ansible/local.yaml`
+    - This will start `k3s-bootstrap.service` immediately and begin to configure the first node (secrets, ArgoCD seed + rendered Applications, GitOps sync timer).
 2. `kubectl get nodes` should show the master node
-3. `kubectl get svc -A`
+3. `kubectl get applications -n argocd` - core Applications should go Healthy in sync-wave order; then `kubectl get svc -A`
     - Traefik should be accessable via https at the External-IP shown.
 
 

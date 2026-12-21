@@ -43,4 +43,4 @@
     - name: Deploy yaml files.
       ansible.builtin.shell:
         cmd: |
-          find /opt/k3s-master/ -name '*.yaml' -exec kubectl apply -f {} \;
+          find /opt/k3s-master/ -path /opt/k3s-master/secret -prune -o -name '*.yaml' -exec kubectl apply -f {} \;

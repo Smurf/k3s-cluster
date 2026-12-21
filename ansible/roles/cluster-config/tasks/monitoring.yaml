@@ -40,6 +40,10 @@
     ansible.builtin.file:
       path: /opt/k3s-master
       state: directory
+  - name: Remove legacy HelmChartConfig values.yaml staged by older installs
+    ansible.builtin.file:
+      path: /opt/k3s-master/monitoring/values.yaml
+      state: absent
   - name: Sync templates to node
     ansible.posix.synchronize:
       src: "{{ template_processing_dir.path }}/"
